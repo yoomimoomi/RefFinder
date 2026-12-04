@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 const PAGE_SIZE = 20
 const API_URL = 'http://localhost:8000'
 
-export default function ImageLibrary() {
+export default function ImageLibrary({ onOpen }) {
   const [images, setImages] = useState([])
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -79,6 +79,7 @@ export default function ImageLibrary() {
                       src={image.url}
                       alt={image.path}
                       loading="lazy"
+                      onClick={() => onOpen({ image: image.path, url: image.url })}
                     />
                   </div>
                   <p>{image.path}</p>

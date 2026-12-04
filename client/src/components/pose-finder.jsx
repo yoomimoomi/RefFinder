@@ -4,6 +4,7 @@ import Viewport, { JointControls, presetRotations } from '@/components/viewport'
 import { exportPose } from '@/components/pose-export'
 import SavedImages, { useSavedImages } from '@/components/saved-images'
 import ImageLibrary from'@/components/img_lib'
+import ImageViewer from '@/components/image-viewer'
 
 
 export default function PoseFinder() {
@@ -16,6 +17,7 @@ export default function PoseFinder() {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(null)
   const [results, setResults] = useState([]) //NEW! Holds search matches
+  const [viewing, setViewing] = useState(null)
   const { saved, isSaved, toggle, remove } = useSavedImages()
 
   const applyPreset = (index) => {
@@ -75,9 +77,9 @@ export default function PoseFinder() {
       </header>
 
       {view === 'saved' ? (
-        <SavedImages saved={saved} onRemove={remove} />
+        <SavedImages saved={saved} onRemove={remove} onOpen={setViewing} />
       ) : view === 'library' ? (
-        <ImageLibrary />
+        <ImageLibrary onOpen={setViewing} />
       ) : (
         <section className="workspace-grid">
           <div className="model-panel">
@@ -136,7 +138,7 @@ export default function PoseFinder() {
                 {results.map((m) => (
                   <article className="result-card" key={m.image}>
                     <div className="result-image">
-                      <img src={m.url} alt={m.image} />
+                      <img src={m.url} alt={m.image} onClick={() => setViewing(m)} />
                       <span>{m.score}%</span>
                       <button
                         className={isSaved(m.image) ? 'save-button saved' : 'save-button'}
@@ -154,6 +156,8 @@ export default function PoseFinder() {
           </div>
         </section>
       )}
+
+      <ImageViewer image={viewing} onClose={() => setViewing(null)} />
     </main>
   )
 }

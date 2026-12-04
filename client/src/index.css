@@ -411,6 +411,7 @@ h2 {
   object-fit: cover;
   filter: saturate(0.55) contrast(0.9);
   transition: transform 0.4s;
+  cursor: zoom-in;
 }
 
 .result-card:hover img {
@@ -459,6 +460,63 @@ nav a {
   background: var(--orange);
   border-color: var(--orange);
   color: white;
+}
+
+.viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  padding: 48px;
+  background: rgba(27, 26, 24, 0.88);
+  overflow: auto;
+}
+
+.viewer-content {
+  margin: auto;
+}
+
+.viewer-image {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.viewer-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 10px;
+  color: var(--paper);
+  font-family: Georgia, serif;
+  font-size: 14px;
+}
+
+.viewer-caption span {
+  color: var(--muted);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.viewer-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 51;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.viewer-close:hover {
+  color: var(--orange);
+  border-color: var(--orange);
 }
 
 footer {

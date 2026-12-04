@@ -28,7 +28,7 @@ export function useSavedImages() {
   return { saved, isSaved, toggle, remove }
 }
 
-export default function SavedImages({ saved, onRemove }) {
+export default function SavedImages({ saved, onRemove, onOpen }) {
   return <section className="results-panel">
     <div className="results-head">
       <div>
@@ -48,7 +48,7 @@ export default function SavedImages({ saved, onRemove }) {
     </div> : <div className="results-grid">
       {saved.map((s) => <article className="result-card" key={s.image}>
         <div className="result-image">
-          <img src={s.url} alt={s.image} />
+          <img src={s.url} alt={s.image} onClick={() => onOpen(s)} />
           <span>{s.score}%</span>
           <button className="save-button saved" onClick={() => onRemove(s.image)} aria-label={`Remove ${s.image} from saved`}><BookmarkX size={14} /></button>
         </div>
