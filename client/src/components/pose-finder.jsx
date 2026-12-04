@@ -3,6 +3,7 @@ import { Search, RotateCcw, SlidersHorizontal, Sparkles, Move3d, Bookmark, Bookm
 import Viewport, { JointControls, presetRotations } from '@/components/viewport'
 import { exportPose } from '@/components/pose-export'
 import SavedImages, { useSavedImages } from '@/components/saved-images'
+import ImageLibrary from'@/components/img_lib'
 
 
 export default function PoseFinder() {
@@ -53,14 +54,30 @@ export default function PoseFinder() {
           <span>REFFINDER</span>
         </div>
         <nav>
-          <a className={view === 'workspace' ? 'active' : ''} onClick={() => setView('workspace')}>Workspace</a>
-          <a>Library</a>
-          <a className={view === 'saved' ? 'active' : ''} onClick={() => setView('saved')}>Saved</a>
+          <a
+            className={view === 'workspace' ? 'active' : ''}
+            onClick={() => setView('workspace')}
+          >
+            Workspace
+          </a>
+          <a
+            className={view === 'library' ? 'active' : ''}
+            onClick={() => setView('library')}>
+            Library
+          </a>
+
+          <a
+            className={view === 'saved' ? 'active' : ''}
+            onClick={() => setView('saved')}>
+            Saved
+          </a>
         </nav>
       </header>
 
       {view === 'saved' ? (
         <SavedImages saved={saved} onRemove={remove} />
+      ) : view === 'library' ? (
+        <ImageLibrary />
       ) : (
         <section className="workspace-grid">
           <div className="model-panel">
