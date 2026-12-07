@@ -26,7 +26,7 @@ columns = {"image": np.arange(1, x.shape[0] + 1)}
 for i, joint in enumerate(joint_names):
     columns[f"{joint}_x"] = x[:, i, 0]
     columns[f"{joint}_y"] = x[:, i, 1]
-    columns[f"{joint}_occluded"] = x[:, i, 2]
+    columns[f"{joint}_visible"] = x[:, i, 2]
 
 # Create DataFrame
 df = pd.DataFrame(columns)
