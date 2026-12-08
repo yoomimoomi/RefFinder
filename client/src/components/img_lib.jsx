@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 const PAGE_SIZE = 20
 const API_URL = 'http://localhost:8000'
 
-export default function ImageLibrary({ onOpen }) {
+export default function ImageLibrary({ onOpen, embedded = false }) {
   const [images, setImages] = useState([])
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -48,7 +48,7 @@ export default function ImageLibrary({ onOpen }) {
   }, [page])
 
   return (
-    <section className="results-panel">
+    <section className={embedded ? 'library-embedded' : 'results-panel'}>
       <div className="results-head">
         <div>
           <span className="label">IMAGE LIBRARY</span>

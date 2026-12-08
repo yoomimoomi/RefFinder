@@ -124,15 +124,7 @@ export default function PoseFinder() {
             {exportError && <p className="export-error">{exportError}</p>}
 
             {!searched ? (
-              <div className="empty-state">
-                <div className="empty-lines">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <p>Move the limbs into a pose<br />and search for similar images.</p>
-              </div>
+              <ImageLibrary embedded onOpen={setViewing} />
             ) : (
               <div className="results-grid">
                 {results.map((m) => (

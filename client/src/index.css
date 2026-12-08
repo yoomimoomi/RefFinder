@@ -624,3 +624,17 @@ footer b {
   object-fit:unset;
   object-position: center;
 }
+
+.library-embedded {
+  width: 100%;
+  min-width: 0;
+}
+
+.library-embedded .results-head {
+  margin-bottom: 20px;
+}
+
+.library-embedded .results-grid {
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
