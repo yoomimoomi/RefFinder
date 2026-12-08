@@ -1,0 +1,108 @@
+/* Uses the colour variables from index.css (--ink, --muted, --line, --orange) so it matches the light panels. */
+.photo-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 17px 25px;
+  border-top: 1px solid var(--line);
+}
+
+.photo-upload .label {
+  margin: 0;
+}
+
+.photo-upload-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.photo-upload-drop.dragging {
+  border-color: var(--orange);
+  background: rgba(231, 111, 81, 0.08);
+}
+
+.photo-upload-button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  border: 0;
+  background: var(--orange);
+  color: #fff;
+  padding: 11px 16px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.photo-upload-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.photo-upload-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.photo-upload-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+}
+
+.photo-upload-canvas[hidden] {
+  display: none;
+}
+
+.photo-upload-warn {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.photo-upload-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--orange);
+}
+
+/* NEW (uploads): added for uploading to the library: the "Add to library" row, the group key field, and the success note */
+.photo-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-upload-key {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.photo-upload-done {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+@media (max-width: 470px) {
+  .photo-upload {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
