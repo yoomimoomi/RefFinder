@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const PAGE_SIZE = 20
-const API_URL = 'http://localhost:8000'
+const API_URL = 'https://ref-finder-server-flax.vercel.app'
 
 export default function ImageLibrary({ onOpen, embedded = false }) {
   const [images, setImages] = useState([])
