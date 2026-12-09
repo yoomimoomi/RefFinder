@@ -5,9 +5,13 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi[standard]>=0.143.3",
-    "numpy>=2.4.6",
-    "scipy>=1.17.1",
-    "supabase>=2.34.1",
-    "scikit-learn"
+    "fastapi",
+    "pydantic",
+    "uvicorn",
+    "supabase",
+    "python-dotenv",
+    "numpy",
+    "scikit-learn",
+    "httpx",
+    "Pillow",
 ]
