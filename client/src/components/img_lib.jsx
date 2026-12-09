@@ -49,16 +49,15 @@ export default function ImageLibrary({ onOpen, embedded = false }) {
 
   return (
     <section className={embedded ? 'library-embedded' : 'results-panel'}>
-      <div className="results-head">
+      {/* <div className="results-head">
         <div>
           <span className="label">IMAGE LIBRARY</span>
-          <h2>Browse reference images</h2>
         </div>
 
         <span className="result-count">
           PAGE {page + 1}
         </span>
-      </div>
+      </div> */}
 
       {loading && <p>Loading images...</p>}
 
@@ -99,7 +98,7 @@ export default function ImageLibrary({ onOpen, embedded = false }) {
             </button>
 
             <span className="pagination-page">
-              Page {page + 1}
+              Page <strong>{page + 1}</strong>
             </span>
 
             <button

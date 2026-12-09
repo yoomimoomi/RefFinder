@@ -110,7 +110,7 @@ export default function PoseFinder() {
           <div className="results-panel">
             <div className="results-head">
               <div>
-                <span className="label">MATCHING REFERENCES</span>
+                <span className="label">REFERENCE IMAGES</span>
                 <h2>{searched ? 'Your results' : ''}</h2>
               </div>
               {searched && (
