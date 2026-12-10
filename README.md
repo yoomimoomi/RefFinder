@@ -80,7 +80,8 @@ client/                 React + Vite frontend
     pose-finder.jsx     Top-level UI: workspace, library and saved views
     viewport.jsx        3D mannequin, rig, joint dragging, rotation sliders
     pose-export.jsx     Converts rotations to LSP joints and calls POST /pose
-    img_lib.jsx         Paginated browser for the full image library
+    image-library.jsx   Paginated browser for the full image library
+    upload-page.jsx     Photo upload plus a paginated grid of uploaded photos
     saved-images.jsx    Bookmarked references (localStorage)
     image-viewer.jsx    Full-size image modal
   src/assets/

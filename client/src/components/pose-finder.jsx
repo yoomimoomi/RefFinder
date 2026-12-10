@@ -3,7 +3,8 @@ import { Search, RotateCcw, SlidersHorizontal, Sparkles, Move3d, Bookmark, Bookm
 import Viewport, { JointControls, presetRotations } from '@/components/viewport'
 import { exportPose } from '@/components/pose-export'
 import SavedImages, { useSavedImages } from '@/components/saved-images'
-import ImageLibrary from'@/components/img_lib'
+import ImageLibrary from '@/components/image-library'
+import UploadPage from '@/components/upload-page'
 import ImageViewer from '@/components/image-viewer'
 
 
@@ -65,7 +66,7 @@ export default function PoseFinder() {
           <a
             className={view === 'library' ? 'active' : ''}
             onClick={() => setView('library')}>
-            Library
+            Upload
           </a>
 
           <a
@@ -79,7 +80,7 @@ export default function PoseFinder() {
       {view === 'saved' ? (
         <SavedImages saved={saved} onRemove={remove} onOpen={setViewing} />
       ) : view === 'library' ? (
-        <ImageLibrary onOpen={setViewing} />
+        <UploadPage onOpen={setViewing} />
       ) : (
         <section className="workspace-grid">
           <div className="model-panel">
@@ -111,7 +112,7 @@ export default function PoseFinder() {
             <div className="results-head">
               <div>
                 <span className="label">REFERENCE IMAGES</span>
-                <h2>{searched ? 'Your results' : ''}</h2>
+                <h2>{searched ? 'Your results' : 'Reference images'}</h2>
               </div>
               {searched && (
                 <span className="result-count">{String(results.length).padStart(2, '0')} MATCHES</span>
