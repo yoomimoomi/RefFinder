@@ -504,7 +504,8 @@ nav a {
   letter-spacing: 0.08em;
 }
 
-.viewer-close {
+.viewer-close,
+.viewer-download {
   position: fixed;
   top: 16px;
   right: 16px;
@@ -519,9 +520,19 @@ nav a {
   color: var(--ink);
 }
 
-.viewer-close:hover {
+.viewer-download {
+  right: 60px;
+}
+
+.viewer-close:hover,
+.viewer-download:hover:not(:disabled) {
   color: var(--orange);
   border-color: var(--orange);
+}
+
+.viewer-download:disabled {
+  opacity: 0.5;
+  cursor: progress;
 }
 
 footer {
