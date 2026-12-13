@@ -209,7 +209,6 @@ export default function PoseFinder() {
                         {isSaved(m.image) ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
                       </button>
                     </div>
-                    <p>{m.image}</p> {/* (This line and the 2 above) 3 new lines here. Now gets and displays all the images we have stored */}
                   </article>
                 ))}
               </div>

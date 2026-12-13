@@ -67,7 +67,6 @@ export default function ImageViewer({ image, onClose }) {
           onLoad={(e) => setSize({ url: image.url, width: e.target.naturalWidth, height: e.target.naturalHeight })}
         />
         <figcaption className="viewer-caption">
-          {image.image}
           {size?.url === image.url && <span>{size.width} x {size.height} px</span>}
         </figcaption>
       </figure>

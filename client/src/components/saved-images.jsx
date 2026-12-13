@@ -52,7 +52,6 @@ export default function SavedImages({ saved, onRemove, onOpen }) {
           <span>{s.score}%</span>
           <button className="save-button saved" onClick={() => onRemove(s.image)} aria-label={`Remove ${s.image} from saved`}><BookmarkX size={14} /></button>
         </div>
-        <p>{s.image}</p>
       </article>)}
     </div>}
   </section>

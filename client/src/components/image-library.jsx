@@ -8,7 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'https://ref-finder-server-flax.
 
 /**
  * Browse the whole library: the dataset images first, then the approved uploads.
- * `embedded` drops the heading, for when the panel around it already has one.
+ * `embedded` drops the heading and image captions, for when the panel around it already has one.
  * `onTotalChange` reports how many images the library holds, for a count shown elsewhere.
  */
 export default function ImageLibrary({ onOpen, embedded = false, onTotalChange }) {
@@ -131,7 +131,9 @@ export default function ImageLibrary({ onOpen, embedded = false, onTotalChange }
                       }
                     />
                   </div>
-                  <p>{image.source === 'uploaded' ? 'Uploaded photo' : image.path}</p>
+                  {!embedded && (
+                    <p>{image.source === 'uploaded' ? 'Uploaded photo' : image.path}</p>
+                  )}
                 </article>
               ))}
             </div>
