@@ -16,15 +16,17 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 14px;
+  padding: 18px;
   text-align: center;
   border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--field);
   transition: border-color 0.15s, background 0.15s;
 }
 
 .photo-upload-drop.dragging {
-  border-color: var(--orange);
-  background: rgba(231, 111, 81, 0.08);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .photo-upload-button {
@@ -32,12 +34,13 @@
   gap: 9px;
   align-items: center;
   border: 0;
-  background: var(--orange);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
   color: #fff;
-  padding: 11px 16px;
-  font-size: 11px;
-  letter-spacing: 0.03em;
-}
+  padding: 11px 20px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;}
 
 .photo-upload-button:disabled {
   opacity: 0.6;
@@ -57,6 +60,7 @@
   max-height: 260px;
   margin: 0 auto;
   border: 1px solid var(--line);
+  border-radius: 10px;
 }
 
 .photo-upload-canvas[hidden] {
@@ -72,7 +76,7 @@
 .photo-upload-error {
   margin: 0;
   font-size: 12px;
-  color: var(--orange);
+  color: var(--accent);
 }
 
 /* NEW (uploads): added for uploading to the library: the "Add to library" row, the group key field, and the success note */
@@ -87,9 +91,10 @@
 .photo-upload-key {
   flex: 1 1 150px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
-  background: transparent;
+  border-radius: var(--radius-pill);
+  background: var(--field);
   color: var(--ink);
   font-size: 12px;
 }

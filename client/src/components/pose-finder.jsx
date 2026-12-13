@@ -1,12 +1,41 @@
-import { useState, useEffect } from 'react'
-import { Search, RotateCcw, SlidersHorizontal, Sparkles, Move3d, Bookmark, BookmarkCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Search, RotateCcw, Diamond, Bookmark, BookmarkCheck, HelpCircle, Moon, Sun, PersonStanding, X } from 'lucide-react'
 import Viewport, { JointControls, presetRotations } from '@/components/viewport'
 import { exportPose } from '@/components/pose-export'
 import SavedImages, { useSavedImages } from '@/components/saved-images'
 import ImageLibrary from '@/components/image-library'
 import UploadPage from '@/components/upload-page'
 import ImageViewer from '@/components/image-viewer'
+import { useTheme } from '@/lib/use-theme'
 
+const PRESETS = ['Neutral', 'Raised', 'Open']
+const ZERO = [0, 0, 0]
+
+function HelpModal({ onClose }) {
+  useEffect(() => {
+    const onKeyDown = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return (
+    <div className="help-backdrop" role="dialog" aria-modal="true" aria-label="How the pose editor works" onClick={onClose}>
+      <div className="help-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="help-modal-head">
+          <h2>Posing the mannequin</h2>
+          <button className="icon-button small" onClick={onClose} aria-label="Close help"><X size={16} /></button>
+        </div>
+        <ul>
+          <li><b>Drag a joint</b> to bend the limb it belongs to.</li>
+          <li><b>Drag the background</b> to orbit around the mannequin.</li>
+          <li><b>Click a joint</b> to open its X, Y and Z sliders, or type an exact angle in the boxes.</li>
+          <li><b>Presets</b> give you a pose to start from; the diamond clears the selected joint and the arrow clears them all.</li>
+          <li><b>Search</b> finds real photos whose pose is closest to yours.</li>
+        </ul>
+      </div>
+    </div>
+  )
+}
 
 export default function PoseFinder() {
   const [view, setView] = useState('workspace')
@@ -14,11 +43,13 @@ export default function PoseFinder() {
   const [pose, setPose] = useState(0)
   const [rotations, setRotations] = useState(() => presetRotations(0))
   const [selected, setSelected] = useState(null)
-  const [query, setQuery] = useState('')
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(null)
   const [results, setResults] = useState([]) //NEW! Holds search matches
   const [viewing, setViewing] = useState(null)
+  const [libraryTotal, setLibraryTotal] = useState(0)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const { theme, toggle: toggleTheme } = useTheme()
   const { saved, isSaved, toggle, remove } = useSavedImages()
 
   const applyPreset = (index) => {
@@ -29,6 +60,11 @@ export default function PoseFinder() {
   const editRotations = (update) => {
     setPose(null)
     setRotations(update)
+  }
+
+  const resetJoint = () => {
+    if (!selected) return
+    editRotations((prev) => ({ ...prev, [selected]: ZERO }))
   }
 
   const findSimilar = async () => {
@@ -52,9 +88,9 @@ export default function PoseFinder() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark">
-            <Move3d size={18} />
+            <PersonStanding size={26} />
           </div>
-          <span>REFFINDER</span>
+          <span>RefFinder</span>
         </div>
         <nav>
           <a
@@ -75,6 +111,15 @@ export default function PoseFinder() {
             Saved
           </a>
         </nav>
+        <div className="topbar-actions">
+          <button
+            className="icon-button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the night theme'}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
       </header>
 
       {view === 'saved' ? (
@@ -85,11 +130,10 @@ export default function PoseFinder() {
         <section className="workspace-grid">
           <div className="model-panel">
             <div className="panel-head">
-              <div>
-                <span className="label">POSE EDITOR</span>
-                <h2>Mannequin</h2>
-              </div>
-              <button className="reset" onClick={() => applyPreset(0)}><RotateCcw size={14} /> Reset</button>
+              <h2>Pose Editor</h2>
+              <button className="icon-button small" onClick={() => setHelpOpen(true)} aria-label="How the pose editor works">
+                <HelpCircle size={18} />
+              </button>
             </div>
 
             <Viewport
@@ -98,34 +142,58 @@ export default function PoseFinder() {
               selected={selected}
               onSelect={setSelected}
             />
+
+            <div className="control-row">
+              <select
+                className="select-pill"
+                value={pose ?? 'custom'}
+                onChange={(e) => applyPreset(Number(e.target.value))}
+                aria-label="Preset pose"
+              >
+                {pose === null && <option value="custom" disabled>Custom pose</option>}
+                {PRESETS.map((name, index) => <option key={name} value={index}>{name}</option>)}
+              </select>
+              <button
+                className="icon-button small"
+                onClick={resetJoint}
+                disabled={!selected}
+                aria-label="Reset the selected joint"
+                title="Reset the selected joint"
+              >
+                <Diamond size={16} />
+              </button>
+              <button
+                className="icon-button small"
+                onClick={() => applyPreset(0)}
+                aria-label="Reset every joint"
+                title="Reset every joint"
+              >
+                <RotateCcw size={16} />
+              </button>
+            </div>
+
             <JointControls joint={selected} rotations={rotations} onRotationsChange={editRotations} />
 
-            <div className="pose-controls">
-              <span>PRESETS</span>
-              <button className={pose === 0 ? 'selected' : ''} onClick={() => applyPreset(0)}>Neutral</button>
-              <button className={pose === 1 ? 'selected' : ''} onClick={() => applyPreset(1)}>Raised</button>
-              <button className={pose === 2 ? 'selected' : ''} onClick={() => applyPreset(2)}>Open</button>
-            </div>
+            <button className="search-button panel-search" onClick={findSimilar} disabled={exporting}>
+              <Search size={17} /> {exporting ? 'Searching...' : 'Search'}
+            </button>
+
+            {exportError && <p className="export-error panel-search">{exportError}</p>}
           </div>
 
           <div className="results-panel">
             <div className="results-head">
-              <div>
-                <span className="label">REFERENCE IMAGES</span>
-                <h2>{searched ? 'Your results' : 'Reference images'}</h2>
-              </div>
-              {searched && (
-                <span className="result-count">{String(results.length).padStart(2, '0')} MATCHES</span>
-              )}
-              <button className="search-button" onClick={findSimilar} disabled={exporting}>
-                <Search size={17} /> {exporting ? 'Exporting...' : 'Find similar poses'}
-              </button>
+              <span className="result-count">
+                {searched
+                  ? `${String(results.length).padStart(2, '0')} matches`
+                  : libraryTotal
+                    ? `${libraryTotal.toLocaleString()} poses`
+                    : ''}
+              </span>
             </div>
 
-            {exportError && <p className="export-error">{exportError}</p>}
-
             {!searched ? (
-              <ImageLibrary embedded onOpen={setViewing} />
+              <ImageLibrary embedded onOpen={setViewing} onTotalChange={setLibraryTotal} />
             ) : (
               <div className="results-grid">
                 {results.map((m) => (
@@ -150,6 +218,7 @@ export default function PoseFinder() {
         </section>
       )}
 
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
       <ImageViewer image={viewing} onClose={() => setViewing(null)} />
     </main>
   )

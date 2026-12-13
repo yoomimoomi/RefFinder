@@ -4,6 +4,7 @@ import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import mannequinUrl from '@/assets/mannequin.fbx?url'
+import { useTheme } from '@/lib/use-theme'
 
 // The FBX is a T-pose ~56 units tall; this maps it onto the scene's joint scale.
 const FBX_SCALE = 0.0755, FBX_OFFSET_Y = -0.78
@@ -169,17 +170,23 @@ function buildRig(fbx) {
   return { root: bones.neck, bones, meshes }
 }
 
-function Bone({ from, to }) {
+// The viewport follows the page theme: warm greys on the light one, cool greys and blue at night.
+const PALETTES = {
+  light: { clear: '#1b1a18', rim: '#e76f51', bone: '#a3968a', joint: '#6f645a', jointActive: '#f4a261', jointGlow: '#7c3f24', skin: '#f4eee8' },
+  dark: { clear: '#0f1216', rim: '#4d8df6', bone: '#878fa0', joint: '#59616e', jointActive: '#6fb0ff', jointGlow: '#1f4d8f', skin: '#dde3ec' },
+}
+
+function Bone({ from, to, color }) {
   const direction = new THREE.Vector3().subVectors(to, from)
   const midpoint = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5)
-  return <mesh position={midpoint} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize())} renderOrder={1}><capsuleGeometry args={[0.035, Math.max(direction.length() - 0.07, 0.01), 6, 12]} /><meshStandardMaterial color="#a3968a" roughness={0.65} transparent opacity={0.85} depthTest={false} depthWrite={false} /></mesh>
+  return <mesh position={midpoint} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize())} renderOrder={1}><capsuleGeometry args={[0.035, Math.max(direction.length() - 0.07, 0.01), 6, 12]} /><meshStandardMaterial color={color} roughness={0.65} transparent opacity={0.85} depthTest={false} depthWrite={false} /></mesh>
 }
 
-function Joint({ position, active, ...handlers }) {
-  return <mesh position={position} renderOrder={2} {...handlers}><sphereGeometry args={[active ? 0.1 : 0.07, 20, 20]} /><meshStandardMaterial color={active ? '#f4a261' : '#6f645a'} emissive={active ? '#7c3f24' : '#000000'} emissiveIntensity={active ? 0.35 : 0} transparent opacity={0.9} depthTest={false} depthWrite={false} /></mesh>
+function Joint({ position, active, palette, ...handlers }) {
+  return <mesh position={position} renderOrder={2} {...handlers}><sphereGeometry args={[active ? 0.1 : 0.07, 20, 20]} /><meshStandardMaterial color={active ? palette.jointActive : palette.joint} emissive={active ? palette.jointGlow : '#000000'} emissiveIntensity={active ? 0.35 : 0} transparent opacity={0.9} depthTest={false} depthWrite={false} /></mesh>
 }
 
-function Mannequin({ rotations, onRotationsChange, selected, onSelect }) {
+function Mannequin({ rotations, onRotationsChange, selected, onSelect, palette }) {
   const fbx = useLoader(FBXLoader, mannequinUrl)
   const rig = useMemo(() => buildRig(fbx), [fbx])
   // The head's marker sits mid-head rather than on its pivot, which is right next to the neck.
@@ -195,6 +202,10 @@ function Mannequin({ rotations, onRotationsChange, selected, onSelect }) {
   useLayoutEffect(() => {
     for (const key of JOINT_ORDER) rig.bones[key].quaternion.copy(quatFromDeg(rotations[key]))
   }, [rig, rotations])
+
+  useLayoutEffect(() => {
+    for (const mesh of rig.meshes) mesh.material.color.set(palette.skin)
+  }, [rig, palette])
 
   const startDrag = (key) => (e) => {
     e.stopPropagation()
@@ -224,35 +235,52 @@ function Mannequin({ rotations, onRotationsChange, selected, onSelect }) {
   return <group ref={group} position={[0, -0.2, 0]}>
     <primitive object={rig.root} />
     {rig.meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)}
-    {pairs.map(([a, b]) => <Bone key={`${a}-${b}`} from={positions[a]} to={positions[b]} />)}
-    {JOINT_ORDER.map((key) => <Joint key={key} position={positions[key]} active={key === selected}
+    {pairs.map(([a, b]) => <Bone key={`${a}-${b}`} from={positions[a]} to={positions[b]} color={palette.bone} />)}
+    {JOINT_ORDER.map((key) => <Joint key={key} position={positions[key]} active={key === selected} palette={palette}
       onPointerDown={startDrag(key)} onPointerMove={moveDrag(key)} onPointerUp={endDrag}
       onPointerOver={() => { document.body.style.cursor = 'grab' }} onPointerOut={() => { document.body.style.cursor = '' }} />)}
   </group>
 }
 
-function Scene(props) {
-  const { gl } = useThree(); gl.setClearColor('#1b1a18', 1)
-  return <><PerspectiveCamera makeDefault position={[0, 1.5, 8.5]} fov={35} /><ambientLight intensity={2.2} /><directionalLight position={[3, 5, 6]} intensity={3.4} color="#fff4e8" /><pointLight position={[-4, 2, 2]} intensity={5} color="#e76f51" /><Suspense fallback={null}><Mannequin {...props} /></Suspense><OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={11} target={[0,1.4,0]} /></>
+function Scene({ palette, ...props }) {
+  const { gl } = useThree(); gl.setClearColor(palette.clear, 1)
+  return <><PerspectiveCamera makeDefault position={[0, 1.5, 8.5]} fov={35} /><ambientLight intensity={2.2} /><directionalLight position={[3, 5, 6]} intensity={3.4} color="#fff4e8" /><pointLight position={[-4, 2, 2]} intensity={5} color={palette.rim} /><Suspense fallback={null}><Mannequin {...props} palette={palette} /></Suspense><OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={11} target={[0,1.4,0]} /></>
 }
 
+const clampAngle = (value) => Math.min(180, Math.max(-180, value))
+
+// Nothing is rendered until a joint is picked, so the panel below stays tight against the presets.
 export function JointControls({ joint, rotations, onRotationsChange }) {
-  if (!joint) return <div className="joint-controls"><p className="joint-empty">Select a joint to rotate</p></div>
+  if (!joint) return null
   const rotation = rotations[joint] ?? ZERO
   const setRotation = (value) => onRotationsChange((prev) => ({ ...prev, [joint]: value }))
+  const setAxis = (i, value) => setRotation(rotation.map((current, j) => (j === i ? value : current)))
   return <div className="joint-controls">
-    <div className="joint-controls-head"><span>ROTATE</span><b>{JOINT_LABELS[joint]}</b><button onClick={() => setRotation(ZERO)}>Reset</button></div>
-    {['X', 'Y', 'Z'].map((axis, i) => <label key={axis}>
-      <span>{axis}</span>
-      <input type="range" min={-180} max={180} step={1} value={Math.round(rotation[i])} onChange={(e) => setRotation(rotation.map((value, j) => (j === i ? Number(e.target.value) : value)))} />
-      <output>{Math.round(rotation[i])}°</output>
-    </label>)}
+    <div className="rotate-card">
+      <div className="joint-controls-head"><span>ROTATE</span><b>{JOINT_LABELS[joint]}</b></div>
+      {['X', 'Y', 'Z'].map((axis, i) => <label key={axis}>
+        <span>{axis}</span>
+        <input type="range" min={-180} max={180} step={1} value={Math.round(rotation[i])} onChange={(e) => setAxis(i, Number(e.target.value))} />
+        <input
+          className="rotate-input"
+          type="number"
+          min={-180}
+          max={180}
+          step={1}
+          value={Math.round(rotation[i])}
+          aria-label={`${JOINT_LABELS[joint]} ${axis} rotation in degrees`}
+          onChange={(e) => { if (e.target.value !== '') setAxis(i, clampAngle(Number(e.target.value))) }}
+          onBlur={(e) => { if (e.target.value === '') setAxis(i, 0) }}
+        />
+      </label>)}
+    </div>
   </div>
 }
 
 export default function Viewport({ rotations, onRotationsChange, selected, onSelect }) {
+  const { theme } = useTheme()
+  const palette = PALETTES[theme] ?? PALETTES.light
   return <div className="canvas-wrap">
-    <Canvas dpr={[1, 2]}><Scene rotations={rotations} onRotationsChange={onRotationsChange} selected={selected} onSelect={onSelect} /></Canvas>
-    <div className="canvas-note">DRAG TO ORBIT <span>•</span> DRAG JOINTS TO POSE</div>
+    <Canvas dpr={[1, 2]}><Scene rotations={rotations} onRotationsChange={onRotationsChange} selected={selected} onSelect={onSelect} palette={palette} /></Canvas>
   </div>
 }

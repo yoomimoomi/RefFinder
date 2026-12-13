@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 
@@ -9,14 +9,22 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'https://ref-finder-server-flax.
 /**
  * Browse the whole library: the dataset images first, then the approved uploads.
  * `embedded` drops the heading, for when the panel around it already has one.
+ * `onTotalChange` reports how many images the library holds, for a count shown elsewhere.
  */
-export default function ImageLibrary({ onOpen, embedded = false }) {
+export default function ImageLibrary({ onOpen, embedded = false, onTotalChange }) {
   const [images, setImages] = useState([])
   const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
   const [pageInput, setPageInput] = useState('1')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  // held in a ref so an inline callback does not restart the fetch
+  const reportTotal = useRef(onTotalChange)
+
+  useEffect(() => {
+    reportTotal.current = onTotalChange
+  }, [onTotalChange])
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -49,6 +57,7 @@ export default function ImageLibrary({ onOpen, embedded = false }) {
         const count = data.total ?? 0
         setImages(data.images)
         setTotal(count)
+        reportTotal.current?.(count)
 
         // if this page no longer exists, move to the last one
         const last = Math.max(0, Math.ceil(count / PAGE_SIZE) - 1)
