@@ -8,7 +8,7 @@
   --line: #d9cfc5;
   --paper: #f4f1ec;
   /* panels are slightly see-through so the page gradient and waves tint them, as in the mock */
-  --panel: rgba(247, 243, 238, 0.85);
+  --panel: rgba(239, 235, 228, 0.85);
   --panel-solid: #f8f4ef;
   --panel-2: rgba(236, 229, 221, 0.85);
   --field: #fbf8f4;
@@ -21,7 +21,7 @@
   --canvas-line: #38332e;
   /* page gradient, top to bottom, sampled from the design mock: flat cream, a long even
      run into orange, then a slightly warmer amber along the bottom edge */
-  --bg-1: #f4f1ec;
+  --bg-1: #f4f0eb;
   --bg-2: #f4efea;
   --bg-3: #fbaa84d3;
   --bg-4: #fca87bd7;
