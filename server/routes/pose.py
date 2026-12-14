@@ -28,6 +28,7 @@ MODE = "hybrid"   # "coords" (joint positions), "directions" (bone angles) or "h
 ALPHA = 0.25       # hybrid only: weight of the positions (1 - ALPHA goes to the bone angles) MODIFIED from 0.5->0.25 # 25% joint positions, 75% bone angles
 MIRROR = True    # True also searches left-right flipped copies; results then say "mirrored" Modified: TURNED ON. Doubles effective dataset to 4,000 poses
 PAGE = 1000       # Supabase returns at most 1000 rows per request
+PAIRS_CHUNK = 100 # names per image_pairs .in_() query, keeps the request URL short
 
 # NEW (uploads): where the uploaded photos live (same bucket the /images route uses)
 UPLOAD_BUCKET = "rf-uploads"
@@ -79,7 +80,8 @@ BONE_WEIGHTS = np.array([
 class Pose(BaseModel):
     # 14 joints in LSP order, mannequin model space (y up)
     joints: list[tuple[float, float, float]] = Field(min_length=14, max_length=14)
-    top: int = Field(6, ge=1, le=24)
+    offset: int = Field(0, ge=0)
+    limit: int = Field(24, ge=1, le=100)
 
 
 # Features Here
@@ -157,10 +159,9 @@ class PoseIndex:
             return np.hstack([np.sqrt(0.25) * c, np.sqrt(0.45) * d, np.sqrt(0.30) * s])
 
     # NEW (uploads)
-    def search(self, query: np.ndarray, k: int):
-        # query: (14, 2) normalized joints. Returns (image, distance, mirrored) for the k closest unique images.
-        fetch_k = min(k * 4, self.nn.n_samples_fit_)
-        dist, idx = self.nn.kneighbors(self.features(query[None]), n_neighbors=fetch_k)
+    def search(self, query: np.ndarray):
+        # query: (14, 2) normalized joints. Returns (image, distance, mirrored) for every unique image, closest first.
+        dist, idx = self.nn.kneighbors(self.features(query[None]), n_neighbors=self.nn.n_samples_fit_)
 
         seen = set()
         results = []
@@ -170,8 +171,6 @@ class PoseIndex:
                 continue
             seen.add(name)
             results.append((name, float(d), bool(i >= self.n)))
-            if len(results) == k:
-                break
 
         return results
 
@@ -294,19 +293,22 @@ def find_similar(body: Pose, supabase: Client = Depends(get_supabase)):
         raise HTTPException(status_code=422, detail=str(e))
 
     index = get_index(supabase)
-    found = index.search(query, body.top)
+    ranked = index.search(query)
+    found = ranked[body.offset : body.offset + body.limit]
 
     matched = [name for name, _, _ in found]
 
     # NEW (uploads) V  only the dataset images have rows in image_pairs (annotated versions)
     dataset_matched = [name for name in matched if index.source_of[name] == "dataset"]
     annotated = {}
-    if dataset_matched:
-        pairs = supabase.table("image_pairs").select("path, annotated_path").in_("path", dataset_matched).execute()
-        annotated = {r["path"]: r["annotated_path"] for r in pairs.data}
+    for start in range(0, len(dataset_matched), PAIRS_CHUNK):
+        chunk = dataset_matched[start : start + PAIRS_CHUNK]
+        pairs = supabase.table("image_pairs").select("path, annotated_path").in_("path", chunk).execute()
+        annotated.update({r["path"]: r["annotated_path"] for r in pairs.data})
     # NEW (uploads) ^
 
     return {
+        "total": len(ranked),
         "matches": [
             {
                 "image": name,
