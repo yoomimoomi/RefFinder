@@ -21,7 +21,7 @@ router = APIRouter(prefix="/pose", tags=["pose"])
 
 # --- settings -----------------------------------------------------------------------------
 MODE = "hybrid"   # "coords" (joint positions), "directions" (bone angles) or "hybrid" (both)
-ALPHA = 0.5       # hybrid only: weight of the positions (1 - ALPHA goes to the bone angles)
+ALPHA = 0.25       # hybrid only: weight of the positions (1 - ALPHA goes to the bone angles)
 MIRROR = False    # True also searches left-right flipped copies; results then say "mirrored"
 PAGE = 1000       # Supabase returns at most 1000 rows per request
 
