@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Search, RotateCcw, Diamond, Bookmark, BookmarkCheck, HelpCircle, Moon, Sun, PersonStanding, X, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { Search, RotateCcw, Diamond, Bookmark, BookmarkCheck, HelpCircle, Moon, Sun, PersonStanding, X, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Undo2, Redo2 } from 'lucide-react'
 import Viewport, { JointControls, presetRotations } from '@/components/viewport'
 import { exportPose } from '@/components/pose-export'
 import SavedImages, { useSavedImages } from '@/components/saved-images'
@@ -10,6 +10,8 @@ import { useTheme } from '@/lib/use-theme'
 
 const PRESETS = ['Neutral', 'Raised', 'Open', 'Running', 'Sitting (chair)', 'Sitting (ground)', 'Inversed', 'Split']
 const PAGE_SIZE = 24
+const EDIT_GAP_MS = 500
+const HISTORY_LIMIT = 50
 const ZERO = [0, 0, 0]
 
 function HelpModal({ onClose }) {
@@ -59,19 +61,51 @@ export default function PoseFinder() {
   const { theme, toggle: toggleTheme } = useTheme()
   const { saved, isSaved, toggle, remove } = useSavedImages()
 
+  // Undo history of { pose, rotations }. Edits closer together than EDIT_GAP_MS (a joint drag,
+  // a slider being moved) share one undo step.
+  const [past, setPast] = useState([])
+  const [future, setFuture] = useState([])
+  const lastEdit = useRef(0)
+
+  const remember = (grouped) => {
+    const now = Date.now()
+    if (!grouped || now - lastEdit.current > EDIT_GAP_MS) {
+      setPast((prev) => [...prev.slice(-(HISTORY_LIMIT - 1)), { pose, rotations }])
+      setFuture([])
+    }
+    lastEdit.current = grouped ? now : 0
+  }
+
+  const restore = (from, setFrom, setTo) => {
+    if (from.length === 0) return
+    const snapshot = from[from.length - 1]
+    setFrom(from.slice(0, -1))
+    setTo((prev) => [...prev, { pose, rotations }])
+    setPose(snapshot.pose)
+    setRotations(snapshot.rotations)
+    lastEdit.current = 0
+  }
+
+  const undo = () => restore(past, setPast, setFuture)
+  const redo = () => restore(future, setFuture, setPast)
+
   const applyPreset = (index) => {
+    remember(false)
     setPose(index)
     setRotations(presetRotations(index))
   }
 
   const editRotations = (update) => {
+    remember(true)
     setPose(null)
     setRotations(update)
   }
 
   const resetJoint = () => {
     if (!selected) return
-    editRotations((prev) => ({ ...prev, [selected]: ZERO }))
+    remember(false)
+    setPose(null)
+    setRotations((prev) => ({ ...prev, [selected]: ZERO }))
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -199,6 +233,24 @@ export default function PoseFinder() {
                 {pose === null && <option value="custom" disabled>Custom pose</option>}
                 {PRESETS.map((name, index) => <option key={name} value={index}>{name}</option>)}
               </select>
+              <button
+                className="icon-button small"
+                onClick={undo}
+                disabled={past.length === 0}
+                aria-label="Undo"
+                title="Undo"
+              >
+                <Undo2 size={16} />
+              </button>
+              <button
+                className="icon-button small"
+                onClick={redo}
+                disabled={future.length === 0}
+                aria-label="Redo"
+                title="Redo"
+              >
+                <Redo2 size={16} />
+              </button>
               <button
                 className="icon-button small"
                 onClick={resetJoint}
