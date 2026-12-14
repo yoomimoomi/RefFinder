@@ -1,28 +1,72 @@
-import { useState, useEffect } from 'react'
-import { Search, RotateCcw, SlidersHorizontal, Sparkles, Move3d } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Search, RotateCcw, Diamond, Bookmark, BookmarkCheck, HelpCircle, Moon, Sun, PersonStanding, X } from 'lucide-react'
 import Viewport, { JointControls, presetRotations } from '@/components/viewport'
 import { exportPose } from '@/components/pose-export'
+import SavedImages, { useSavedImages } from '@/components/saved-images'
+import ImageLibrary from '@/components/image-library'
+import UploadPage from '@/components/upload-page'
+import ImageViewer from '@/components/image-viewer'
+import { useTheme } from '@/lib/use-theme'
 
-// const resultImages = [
-//   { src: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=80', label: 'Editorial stance', score: '98%' },
-//   { src: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=80', label: 'Relaxed portrait', score: '94%' },
-//   { src: 'https://images.unsplash.com/photo-1539579514369-3d7d1ebd3cbb?auto=format&fit=crop&w=700&q=80', label: 'Street pose', score: '91%' },
-//   { src: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=700&q=80', label: 'Studio reference', score: '88%' },
-//   { src: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=80', label: 'Fashion motion', score: '84%' },
-//   { src: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80', label: 'Seated balance', score: '81%' },
-// ]
+const PRESETS = ['Neutral', 'Raised', 'Open']
+const ZERO = [0, 0, 0]
+
+function HelpModal({ onClose }) {
+  useEffect(() => {
+    const onKeyDown = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return (
+    <div className="help-backdrop" role="dialog" aria-modal="true" aria-label="How the pose editor works" onClick={onClose}>
+      <div className="help-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="help-modal-head">
+          <h2>Posing the mannequin</h2>
+          <button className="icon-button small" onClick={onClose} aria-label="Close help"><X size={16} /></button>
+        </div>
+        <ul>
+          <li><b>Drag a joint</b> to bend the limb it belongs to.</li>
+          <li><b>Drag the background</b> to orbit around the mannequin.</li>
+          <li><b>Click a joint</b> to open its X, Y and Z sliders, or type an exact angle in the boxes.</li>
+          <li><b>Presets</b> give you a pose to start from; the diamond clears the selected joint and the arrow clears them all.</li>
+          <li><b>Search</b> finds real photos whose pose is closest to yours.</li>
+        </ul>
+      </div>
+    </div>
+  )
+}
 
 export default function PoseFinder() {
+  const [view, setView] = useState('workspace')
   const [searched, setSearched] = useState(false)
   const [pose, setPose] = useState(0)
   const [rotations, setRotations] = useState(() => presetRotations(0))
   const [selected, setSelected] = useState(null)
-  const [query, setQuery] = useState('')
-  const applyPreset = (index) => { setPose(index); setRotations(presetRotations(index)) }
-  const editRotations = (update) => { setPose(null); setRotations(update) }
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(null)
   const [results, setResults] = useState([]) //NEW! Holds search matches
+  const [viewing, setViewing] = useState(null)
+  const [libraryTotal, setLibraryTotal] = useState(0)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const { theme, toggle: toggleTheme } = useTheme()
+  const { saved, isSaved, toggle, remove } = useSavedImages()
+
+  const applyPreset = (index) => {
+    setPose(index)
+    setRotations(presetRotations(index))
+  }
+
+  const editRotations = (update) => {
+    setPose(null)
+    setRotations(update)
+  }
+
+  const resetJoint = () => {
+    if (!selected) return
+    editRotations((prev) => ({ ...prev, [selected]: ZERO }))
+  }
+
   const findSimilar = async () => {
     setExporting(true)
     setExportError(null)
@@ -39,16 +83,142 @@ export default function PoseFinder() {
     }
   }
 
-  return <main className="app-shell">
-    <header className="topbar"><div className="brand"><div className="brand-mark"><Move3d size={18} /></div><span>POSEFINDER</span></div><nav><a className="active">Workspace</a><a>Library</a><a>About</a></nav><button className="icon-button" aria-label="Adjust settings"><SlidersHorizontal size={18} /></button></header>
-    <section className="workspace-grid">
-      <div className="model-panel"><div className="panel-head"><div><span className="label">POSE EDITOR</span><h2>Mannequin</h2></div><button className="reset" onClick={() => applyPreset(0)}><RotateCcw size={14} /> Reset</button></div><Viewport rotations={rotations} onRotationsChange={editRotations} selected={selected} onSelect={setSelected} /><JointControls joint={selected} rotations={rotations} onRotationsChange={editRotations} /><div className="pose-controls"><span>PRESETS</span><button className={pose === 0 ? 'selected' : ''} onClick={() => applyPreset(0)}>Neutral</button><button className={pose === 1 ? 'selected' : ''} onClick={() => applyPreset(1)}>Raised</button><button className={pose === 2 ? 'selected' : ''} onClick={() => applyPreset(2)}>Open</button></div></div>
-      {/* <div className="results-panel"><div className="results-head"><div><span className="label">MATCHING REFERENCES</span><h2>{searched ? 'Your results' : 'Ready when you are'}</h2></div>{searched && <span className="result-count">06 MATCHES</span>}</div>{!searched ? <div className="empty-state"><div className="empty-lines"><i /><i /><i /><i /></div><p>Move the limbs into a pose<br />and search for similar images.</p><button className="search-button" onClick={findSimilar} disabled={exporting}><Search size={17} /> {exporting ? 'Exporting...' : 'Find similar poses'}</button>{exportError && <p className="export-error">{exportError}</p>}</div> : <div className="results-grid">{resultImages.map((image) => <article className="result-card" key={image.src}><div className="result-image"><img src={image.src} alt={image.label} /><span>{image.score}</span></div><p>{image.label}</p></article>)}</div>}</div> */}
-      {
-        <div className="results-panel"><div className="results-head"><div><span className="label">MATCHING REFERENCES</span><h2>{searched ? 'Your results' : 'Ready when you are'}</h2></div>{searched && <span className="result-count">{String(results.length).padStart(2, '0')} MATCHES</span>}<button className="search-button" onClick={findSimilar} disabled={exporting}><Search size={17} /> {exporting ? 'Exporting...' : 'Find similar poses'}</button></div>{exportError && <p className="export-error">{exportError}</p>}{!searched ? <div className="empty-state"><div className="empty-lines"><i /><i /><i /><i /></div><p>Move the limbs into a pose<br />and search for similar images.</p></div> : <div className="results-grid">{results.map((m) => <article className="result-card" key={m.image}>
-          <div className="result-image"><img src={m.url} alt={m.image} /><span>{m.score}%</span></div>
-          <p>{m.image}</p> {/* (This line and the 2 above) 3 new lines here. Now gets and displays all the images we have stored */}
-        </article>)}</div>}</div>}
-    </section>
-  </main>
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark">
+            <PersonStanding size={26} />
+          </div>
+          <span>RefFinder</span>
+        </div>
+        <nav>
+          <a
+            className={view === 'workspace' ? 'active' : ''}
+            onClick={() => setView('workspace')}
+          >
+            Workspace
+          </a>
+          <a
+            className={view === 'library' ? 'active' : ''}
+            onClick={() => setView('library')}>
+            Upload
+          </a>
+
+          <a
+            className={view === 'saved' ? 'active' : ''}
+            onClick={() => setView('saved')}>
+            Saved
+          </a>
+        </nav>
+        <div className="topbar-actions">
+          <button
+            className="icon-button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the night theme'}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
+      </header>
+
+      {view === 'saved' ? (
+        <SavedImages saved={saved} onRemove={remove} onOpen={setViewing} />
+      ) : view === 'library' ? (
+        <UploadPage onOpen={setViewing} />
+      ) : (
+        <section className="workspace-grid">
+          <div className="model-panel">
+            <div className="panel-head">
+              <h2>Pose Editor</h2>
+              <button className="icon-button small" onClick={() => setHelpOpen(true)} aria-label="How the pose editor works">
+                <HelpCircle size={18} />
+              </button>
+            </div>
+
+            <Viewport
+              rotations={rotations}
+              onRotationsChange={editRotations}
+              selected={selected}
+              onSelect={setSelected}
+            />
+
+            <div className="control-row">
+              <select
+                className="select-pill"
+                value={pose ?? 'custom'}
+                onChange={(e) => applyPreset(Number(e.target.value))}
+                aria-label="Preset pose"
+              >
+                {pose === null && <option value="custom" disabled>Custom pose</option>}
+                {PRESETS.map((name, index) => <option key={name} value={index}>{name}</option>)}
+              </select>
+              <button
+                className="icon-button small"
+                onClick={resetJoint}
+                disabled={!selected}
+                aria-label="Reset the selected joint"
+                title="Reset the selected joint"
+              >
+                <Diamond size={16} />
+              </button>
+              <button
+                className="icon-button small"
+                onClick={() => applyPreset(0)}
+                aria-label="Reset every joint"
+                title="Reset every joint"
+              >
+                <RotateCcw size={16} />
+              </button>
+            </div>
+
+            <JointControls joint={selected} rotations={rotations} onRotationsChange={editRotations} />
+
+            <button className="search-button panel-search" onClick={findSimilar} disabled={exporting}>
+              <Search size={17} /> {exporting ? 'Searching...' : 'Search'}
+            </button>
+
+            {exportError && <p className="export-error panel-search">{exportError}</p>}
+          </div>
+
+          <div className="results-panel">
+            <div className="results-head">
+              <span className="result-count">
+                {searched
+                  ? `${String(results.length).padStart(2, '0')} matches`
+                  : libraryTotal
+                    ? `${libraryTotal.toLocaleString()} poses`
+                    : ''}
+              </span>
+            </div>
+
+            {!searched ? (
+              <ImageLibrary embedded onOpen={setViewing} onTotalChange={setLibraryTotal} />
+            ) : (
+              <div className="results-grid">
+                {results.map((m) => (
+                  <article className="result-card" key={m.image}>
+                    <div className="result-image">
+                      <img src={m.url} alt={m.image} onClick={() => setViewing(m)} />
+                      <span>{m.score}%</span>
+                      <button
+                        className={isSaved(m.image) ? 'save-button saved' : 'save-button'}
+                        onClick={() => toggle(m)}
+                        aria-label={isSaved(m.image) ? `Remove ${m.image} from saved` : `Save ${m.image}`}
+                      >
+                        {isSaved(m.image) ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      <ImageViewer image={viewing} onClose={() => setViewing(null)} />
+    </main>
+  )
 }
