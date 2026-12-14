@@ -8,7 +8,7 @@ import UploadPage from '@/components/upload-page'
 import ImageViewer from '@/components/image-viewer'
 import { useTheme } from '@/lib/use-theme'
 
-const PRESETS = ['Neutral', 'Raised', 'Open']
+const PRESETS = ['Neutral', 'Raised', 'Open', 'Running', 'Sitting (chair)', 'Sitting (ground)', 'Inversed', 'Split']
 const PAGE_SIZE = 24
 const ZERO = [0, 0, 0]
 

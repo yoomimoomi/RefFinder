@@ -39,6 +39,11 @@ const DEG = Math.PI / 180
 const ZERO = [0, 0, 0]
 const vec = (p) => new THREE.Vector3(...p)
 
+// Lower torso (30% of the way from the hips to the neck), relative to the neck (the root).
+// Turning the neck is shown pivoting here, so a flipped body stays in frame instead of
+// swinging up above the camera.
+const ROOT_PIVOT = vec(REST_JOINTS.hipL).add(vec(REST_JOINTS.hipR)).multiplyScalar(0.5).lerp(vec(REST_JOINTS.neck), 0.3).sub(vec(REST_JOINTS.neck))
+
 // The single child each limb joint aims at.
 const CHILD = Object.fromEntries(JOINT_ORDER.filter((key) => PARENTS[key] && PARENTS[PARENTS[key]]).map((key) => [PARENTS[key], key]))
 
@@ -97,17 +102,42 @@ function aimJoint(rotations, key, direction) {
 }
 
 // PRESET ------------------------------------------------------------
-function presetJoints(pose) {
-  const values = Object.fromEntries(Object.entries(joints).map(([key, value]) => [key, [...value]]))
-  if (pose === 1) { values.handL = [-1.75, 2.65, 0]; values.elbowL = [-1.25, 2.95, 0]; values.handR = [1.75, 2.65, 0]; values.elbowR = [1.25, 2.95, 0] }
-  if (pose === 2) { values.handL = [-1.15, 0.85, 0]; values.elbowL = [-1.9, 1.35, 0]; values.handR = [1.15, 0.85, 0]; values.elbowR = [1.9, 1.35, 0] }
-  return values
-}
+// Target joint positions in `joints` space (+z faces the camera). Only limb directions are used;
+// `root` is applied to the neck afterwards and turns the whole body. The search only compares the
+// 2D outline, so poses whose motion is front-to-back are turned side-on to the camera.
+const SIDE_VIEW = [0, 90, 0]
+const PRESET_POSES = [
+  {},
+  { joints: { handL: [-1.75, 2.65, 0], elbowL: [-1.25, 2.95, 0], handR: [1.75, 2.65, 0], elbowR: [1.25, 2.95, 0] } },
+  { joints: { handL: [-1.15, 0.85, 0], elbowL: [-1.9, 1.35, 0], handR: [1.15, 0.85, 0], elbowR: [1.9, 1.35, 0] } },
+  { root: SIDE_VIEW, joints: { // running
+    kneeL: [-0.5, 0.75, 0.75], footL: [-0.55, -0.15, 0.45], kneeR: [0.5, 0.6, -0.5], footR: [0.55, 0.05, -1.35],
+    elbowR: [0.8, 2.25, 0.4], handR: [0.75, 2.55, 0.85], elbowL: [-0.8, 2.2, -0.45], handL: [-0.85, 1.75, -0.25],
+  } },
+  { root: SIDE_VIEW, joints: { // sitting (chair)
+    kneeL: [-0.5, 1.4, 0.97], footL: [-0.55, 0.43, 1.0], kneeR: [0.5, 1.4, 0.97], footR: [0.55, 0.43, 1.0],
+    elbowL: [-0.8, 2.15, 0.3], handL: [-0.6, 1.55, 0.8], elbowR: [0.8, 2.15, 0.3], handR: [0.6, 1.55, 0.8],
+  } },
+  { root: SIDE_VIEW, joints: { // sitting (ground)
+    kneeL: [-0.55, 1.55, 0.95], footL: [-0.6, 1.45, 2.0], kneeR: [0.55, 1.55, 0.95], footR: [0.6, 1.45, 2.0],
+    elbowL: [-0.85, 2.15, -0.3], handL: [-0.95, 1.5, -0.5], elbowR: [0.85, 2.15, -0.3], handR: [0.95, 1.5, -0.5],
+  } },
+  { root: [0, 0, 180], joints: { // inversed (straddle handstand): arms overhead, legs apart, then flipped
+    elbowL: [-0.85, 3.7, 0], handL: [-0.95, 4.6, 0], elbowR: [0.85, 3.7, 0], handR: [0.95, 4.6, 0],
+    kneeL: [-0.9, 0.6, 0], footL: [-1.4, -0.3, 0], kneeR: [0.9, 0.6, 0], footR: [1.4, -0.3, 0],
+  } },
+  { root: SIDE_VIEW, joints: { // split (front)
+    kneeL: [-0.42, 1.45, 0.97], footL: [-0.42, 1.45, 2.0], kneeR: [0.42, 1.45, -0.97], footR: [0.42, 1.45, -2.0],
+    elbowL: [-1.4, 2.72, 0], handL: [-2.0, 2.72, 0], elbowR: [1.4, 2.72, 0], handR: [2.0, 2.72, 0],
+  } },
+]
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function presetRotations(pose) {
-  const targets = presetJoints(pose)
-  return PRESET_AIMS.reduce((rotations, key) => aimJoint(rotations, key, vec(targets[CHILD[key]]).sub(vec(targets[key]))), {})
+  const preset = PRESET_POSES[pose] ?? PRESET_POSES[0]
+  const targets = { ...joints, ...preset.joints }
+  const rotations = PRESET_AIMS.reduce((rotations, key) => aimJoint(rotations, key, vec(targets[CHILD[key]]).sub(vec(targets[key]))), {})
+  return preset.root ? { ...rotations, neck: preset.root } : rotations
 }
 
 function partSegments(part) {
@@ -194,6 +224,10 @@ function Mannequin({ rotations, onRotationsChange, selected, onSelect, palette }
     const matrices = poseMatrices(rotations)
     return Object.fromEntries(JOINT_ORDER.map((key) => [key, key === 'head' ? aimPoint(matrices, key) : positionOf(matrices[key])]))
   }, [rotations])
+  const groupPosition = useMemo(() => {
+    const shift = ROOT_PIVOT.clone().sub(ROOT_PIVOT.clone().applyQuaternion(quatFromDeg(rotations.neck)))
+    return [shift.x, shift.y - 0.2, shift.z]
+  }, [rotations.neck])
   const getState = useThree((state) => state.get)
   const setOrbit = (enabled) => { const { controls } = getState(); if (controls) controls.enabled = enabled }
   const group = useRef()
@@ -232,7 +266,7 @@ function Mannequin({ rotations, onRotationsChange, selected, onSelect, palette }
     drag.current = null
   }
 
-  return <group ref={group} position={[0, -0.2, 0]}>
+  return <group ref={group} position={groupPosition}>
     <primitive object={rig.root} />
     {rig.meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)}
     {pairs.map(([a, b]) => <Bone key={`${a}-${b}`} from={positions[a]} to={positions[b]} color={palette.bone} />)}
